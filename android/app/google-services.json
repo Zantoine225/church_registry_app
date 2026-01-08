@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "759314944078",
+    "project_id": "church-registry-app-b76c4",
+    "storage_bucket": "church-registry-app-b76c4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:759314944078:android:1640eb903c7b7c0a23731f",
+        "android_client_info": {
+          "package_name": "com.example.church_registry_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "759314944078-jp3mogpmv6d77dssvs0q62i4f0g1n0km.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.church_registry_app",
+            "certificate_hash": "a43a0eec14258bed66917ef52bae6c90baf1664a"
+          }
+        },
+        {
+          "client_id": "759314944078-sgjll7bk1upoonveqm0ah3n8hpjut4sk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCAekPTBayXWb4mUzDMtMm-KwXkryD4TLg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "759314944078-sgjll7bk1upoonveqm0ah3n8hpjut4sk.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "759314944078-dn5q9v85pchus47rro06iijsflvlh630.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.churchRegistryApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
