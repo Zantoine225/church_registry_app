@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../services/export_service.dart';
 import '../services/reminder_service.dart';
+import '../services/firestore_service.dart';
 import '../providers/convert_provider.dart';
 import '../models/convert_model.dart';
+import '../models/visitor_model.dart';
 import '../utils/date_formatter.dart';
 import 'add_convert_screen.dart';
 import 'convert_detail_screen.dart';
@@ -678,82 +680,313 @@ class _HomeScreenState extends State<HomeScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Filtrer par date'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: Row(
                 children: [
-                  ListTile(
-                    title: Text(
-                      tempStartDate == null
-                          ? 'Date de début'
-                          : 'Début: ${DateFormatter.formatDate(tempStartDate!)}',
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.teal.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    leading: const Icon(Icons.calendar_today),
-                    trailing: tempStartDate != null
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () =>
-                                setDialogState(() => tempStartDate = null),
-                          )
-                        : null,
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: tempStartDate ?? DateTime.now(),
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime.now(),
-                      );
-                      if (date != null) {
-                        setDialogState(() => tempStartDate = date);
-                      }
-                    },
+                    child: const Icon(
+                      Icons.date_range,
+                      color: Colors.teal,
+                      size: 24,
+                    ),
                   ),
-                  ListTile(
-                    title: Text(
-                      tempEndDate == null
-                          ? 'Date de fin'
-                          : 'Fin: ${DateFormatter.formatDate(tempEndDate!)}',
-                    ),
-                    leading: const Icon(Icons.calendar_today),
-                    trailing: tempEndDate != null
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () =>
-                                setDialogState(() => tempEndDate = null),
-                          )
-                        : null,
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: tempEndDate ?? DateTime.now(),
-                        firstDate: tempStartDate ?? DateTime(2020),
-                        lastDate: DateTime.now(),
-                      );
-                      if (date != null) {
-                        setDialogState(() => tempEndDate = date);
-                      }
-                    },
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Filtrer par période',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
+              content: Container(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 8),
+                    // Date de début
+                    InkWell(
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: tempStartDate ?? DateTime.now(),
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime.now(),
+                          locale: const Locale('fr', 'FR'),
+                          builder: (context, child) {
+                            return Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: ColorScheme.light(
+                                  primary: Colors.teal,
+                                  onPrimary: Colors.white,
+                                  surface: Colors.white,
+                                  onSurface: Colors.black,
+                                ),
+                              ),
+                              child: child!,
+                            );
+                          },
+                        );
+                        if (date != null) {
+                          setDialogState(() => tempStartDate = date);
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: tempStartDate != null
+                                ? Colors.teal
+                                : Colors.grey.shade300,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          color: tempStartDate != null
+                              ? Colors.teal.withOpacity(0.05)
+                              : Colors.grey.shade50,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.event,
+                              color: tempStartDate != null
+                                  ? Colors.teal
+                                  : Colors.grey,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Date de début',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    tempStartDate == null
+                                        ? 'Sélectionner une date'
+                                        : DateFormatter.formatDate(
+                                            tempStartDate!,
+                                          ),
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: tempStartDate != null
+                                          ? Colors.black87
+                                          : Colors.grey.shade400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (tempStartDate != null)
+                              IconButton(
+                                icon: const Icon(Icons.clear, size: 20),
+                                color: Colors.grey.shade600,
+                                onPressed: () =>
+                                    setDialogState(() => tempStartDate = null),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Séparateur visuel
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: Colors.grey.shade300)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Icon(
+                            Icons.arrow_downward,
+                            size: 16,
+                            color: Colors.grey.shade400,
+                          ),
+                        ),
+                        Expanded(child: Divider(color: Colors.grey.shade300)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Date de fin
+                    InkWell(
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: tempEndDate ?? DateTime.now(),
+                          firstDate: tempStartDate ?? DateTime(2020),
+                          lastDate: DateTime.now(),
+                          locale: const Locale('fr', 'FR'),
+                          builder: (context, child) {
+                            return Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: ColorScheme.light(
+                                  primary: Colors.teal,
+                                  onPrimary: Colors.white,
+                                  surface: Colors.white,
+                                  onSurface: Colors.black,
+                                ),
+                              ),
+                              child: child!,
+                            );
+                          },
+                        );
+                        if (date != null) {
+                          setDialogState(() => tempEndDate = date);
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: tempEndDate != null
+                                ? Colors.teal
+                                : Colors.grey.shade300,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          color: tempEndDate != null
+                              ? Colors.teal.withOpacity(0.05)
+                              : Colors.grey.shade50,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.event,
+                              color: tempEndDate != null
+                                  ? Colors.teal
+                                  : Colors.grey,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Date de fin',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    tempEndDate == null
+                                        ? 'Sélectionner une date'
+                                        : DateFormatter.formatDate(
+                                            tempEndDate!,
+                                          ),
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: tempEndDate != null
+                                          ? Colors.black87
+                                          : Colors.grey.shade400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (tempEndDate != null)
+                              IconButton(
+                                icon: const Icon(Icons.clear, size: 20),
+                                color: Colors.grey.shade600,
+                                onPressed: () =>
+                                    setDialogState(() => tempEndDate = null),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (tempStartDate != null || tempEndDate != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.blue.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 20,
+                              color: Colors.blue.shade700,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                tempStartDate != null && tempEndDate != null
+                                    ? 'Période sélectionnée'
+                                    : tempStartDate != null
+                                    ? 'À partir de cette date'
+                                    : 'Jusqu\'à cette date',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.blue.shade700,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
               actions: [
-                TextButton(
+                TextButton.icon(
                   onPressed: () {
                     provider.setDateRange(null, null);
                     Navigator.pop(context);
                   },
-                  child: const Text('Réinitialiser'),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Réinitialiser'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.grey.shade700,
+                  ),
                 ),
+                const SizedBox(width: 8),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: const Text('Annuler'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.grey.shade700,
+                  ),
                 ),
-                ElevatedButton(
+                ElevatedButton.icon(
                   onPressed: () {
                     provider.setDateRange(tempStartDate, tempEndDate);
                     Navigator.pop(context);
                   },
-                  child: const Text('Appliquer'),
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Appliquer'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                 ),
               ],
             );
@@ -771,143 +1004,538 @@ class _HomeScreenState extends State<HomeScreen> {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text('Enregistrer des visiteurs'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.man, color: Colors.blue),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      flex: 2,
-                      child: Text('Hommes', style: TextStyle(fontSize: 16)),
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final hommes = int.tryParse(hommeController.text) ?? 0;
+            final femmes = int.tryParse(femmeController.text) ?? 0;
+            final enfants = int.tryParse(enfantController.text) ?? 0;
+            final total = hommes + femmes + enfants;
+
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    Expanded(
-                      child: TextField(
-                        controller: hommeController,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 8,
-                          ),
-                        ),
+                    child: const Icon(
+                      Icons.group,
+                      color: Colors.blue,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Enregistrer des visiteurs',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Container(
+                  width: double.maxFinite,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Hommes
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: hommes > 0
+                                ? Colors.blue
+                                : Colors.grey.shade300,
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          color: hommes > 0
+                              ? Colors.blue.withOpacity(0.05)
+                              : Colors.grey.shade50,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.man,
+                                color: Colors.blue,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Hommes',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    hommes > 0
+                                        ? '$hommes personne(s)'
+                                        : 'Aucun',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: hommes > 0
+                                          ? Colors.blue.shade700
+                                          : Colors.grey.shade400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                IconButton(
+                                  onPressed: () {
+                                    final current =
+                                        int.tryParse(hommeController.text) ?? 0;
+                                    if (current > 0) {
+                                      hommeController.text = (current - 1)
+                                          .toString();
+                                      setDialogState(() {});
+                                    }
+                                  },
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                  color: Colors.blue,
+                                  iconSize: 22,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                                Container(
+                                  width: 40,
+                                  child: TextField(
+                                    controller: hommeController,
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    decoration: const InputDecoration(
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                    onChanged: (value) {
+                                      setDialogState(() {});
+                                    },
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () {
+                                    final current =
+                                        int.tryParse(hommeController.text) ?? 0;
+                                    hommeController.text = (current + 1)
+                                        .toString();
+                                    setDialogState(() {});
+                                  },
+                                  icon: const Icon(Icons.add_circle_outline),
+                                  color: Colors.blue,
+                                  iconSize: 22,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      // Femmes
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: femmes > 0
+                                ? Colors.pink
+                                : Colors.grey.shade300,
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          color: femmes > 0
+                              ? Colors.pink.withOpacity(0.05)
+                              : Colors.grey.shade50,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.pink.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.woman,
+                                color: Colors.pink,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Femmes',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    femmes > 0
+                                        ? '$femmes personne(s)'
+                                        : 'Aucun',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: femmes > 0
+                                          ? Colors.pink.shade700
+                                          : Colors.grey.shade400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                IconButton(
+                                  onPressed: () {
+                                    final current =
+                                        int.tryParse(femmeController.text) ?? 0;
+                                    if (current > 0) {
+                                      femmeController.text = (current - 1)
+                                          .toString();
+                                      setDialogState(() {});
+                                    }
+                                  },
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                  color: Colors.pink,
+                                  iconSize: 22,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                                Container(
+                                  width: 40,
+                                  child: TextField(
+                                    controller: femmeController,
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    decoration: const InputDecoration(
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                    onChanged: (value) {
+                                      setDialogState(() {});
+                                    },
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () {
+                                    final current =
+                                        int.tryParse(femmeController.text) ?? 0;
+                                    femmeController.text = (current + 1)
+                                        .toString();
+                                    setDialogState(() {});
+                                  },
+                                  icon: const Icon(Icons.add_circle_outline),
+                                  color: Colors.pink,
+                                  iconSize: 22,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      // Enfants
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: enfants > 0
+                                ? Colors.orange
+                                : Colors.grey.shade300,
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          color: enfants > 0
+                              ? Colors.orange.withOpacity(0.05)
+                              : Colors.grey.shade50,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.child_care,
+                                color: Colors.orange,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Enfants',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    enfants > 0
+                                        ? '$enfants enfant(s)'
+                                        : 'Aucun',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: enfants > 0
+                                          ? Colors.orange.shade700
+                                          : Colors.grey.shade400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                IconButton(
+                                  onPressed: () {
+                                    final current =
+                                        int.tryParse(enfantController.text) ??
+                                        0;
+                                    if (current > 0) {
+                                      enfantController.text = (current - 1)
+                                          .toString();
+                                      setDialogState(() {});
+                                    }
+                                  },
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                  color: Colors.orange,
+                                  iconSize: 22,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                                Container(
+                                  width: 40,
+                                  child: TextField(
+                                    controller: enfantController,
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    decoration: const InputDecoration(
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                    onChanged: (value) {
+                                      setDialogState(() {});
+                                    },
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () {
+                                    final current =
+                                        int.tryParse(enfantController.text) ??
+                                        0;
+                                    enfantController.text = (current + 1)
+                                        .toString();
+                                    setDialogState(() {});
+                                  },
+                                  icon: const Icon(Icons.add_circle_outline),
+                                  color: Colors.orange,
+                                  iconSize: 22,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Résumé total
+                      if (total > 0) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.green.shade50,
+                                Colors.green.shade100,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.green.shade300,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.green,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.people,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Total visiteurs',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Colors.green.shade700,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '$total personne${total > 1 ? 's' : ''}',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.green.shade900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    const Icon(Icons.woman, color: Colors.pink),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      flex: 2,
-                      child: Text('Femmes', style: TextStyle(fontSize: 16)),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: femmeController,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 8,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Annuler'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.grey.shade700,
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    const Icon(Icons.child_care, color: Colors.orange),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      flex: 2,
-                      child: Text('Enfants', style: TextStyle(fontSize: 16)),
+                ElevatedButton.icon(
+                  onPressed: total > 0
+                      ? () async {
+                          final List<String> details = [];
+                          if (hommes > 0) details.add('$hommes homme(s)');
+                          if (femmes > 0) details.add('$femmes femme(s)');
+                          if (enfants > 0) details.add('$enfants enfant(s)');
+
+                          // Sauvegarder sur Firebase
+                          try {
+                            final visitor = VisitorModel(
+                              hommes: hommes,
+                              femmes: femmes,
+                              enfants: enfants,
+                              recordedAt: DateTime.now(),
+                            );
+
+                            await FirestoreService().addVisitor(visitor);
+
+                            Navigator.pop(context);
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Total: $total visiteur(s) - ${details.join(', ')}',
+                                ),
+                                duration: const Duration(seconds: 3),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Erreur: $e'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
+                      : null,
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Enregistrer'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    disabledForegroundColor: Colors.grey.shade500,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
                     ),
-                    Expanded(
-                      child: TextField(
-                        controller: enfantController,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 8,
-                          ),
-                        ),
-                      ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ],
+                  ),
                 ),
               ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('Annuler'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final hommes = int.tryParse(hommeController.text) ?? 0;
-                final femmes = int.tryParse(femmeController.text) ?? 0;
-                final enfants = int.tryParse(enfantController.text) ?? 0;
-                final total = hommes + femmes + enfants;
-
-                if (total == 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Veuillez saisir au moins un visiteur'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                  return;
-                }
-
-                // Construire le message de confirmation
-                final List<String> details = [];
-                if (hommes > 0) details.add('$hommes homme(s)');
-                if (femmes > 0) details.add('$femmes femme(s)');
-                if (enfants > 0) details.add('$enfants enfant(s)');
-
-                Navigator.pop(context);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Total: $total visiteur(s) - ${details.join(', ')}',
-                    ),
-                    duration: const Duration(seconds: 3),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              },
-              child: const Text('Enregistrer'),
-            ),
-          ],
+            );
+          },
         );
       },
     );

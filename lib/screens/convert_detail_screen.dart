@@ -208,6 +208,26 @@ class ConvertDetailScreen extends StatelessWidget {
                       color: Colors.deepPurple,
                     ),
                   ],
+                  if (convert.genre != null) ...[
+                    const SizedBox(height: 12),
+                    _buildInfoCard(
+                      icon: convert.genre == 'Homme' ? Icons.man : Icons.woman,
+                      title: 'Genre',
+                      value: convert.genre!,
+                      color: convert.genre == 'Homme'
+                          ? Colors.blue
+                          : Colors.pink,
+                    ),
+                  ],
+                  if (convert.isEnfant) ...[
+                    const SizedBox(height: 12),
+                    _buildInfoCard(
+                      icon: Icons.child_care,
+                      title: 'Catégorie d\'âge',
+                      value: 'Enfant',
+                      color: Colors.orange,
+                    ),
+                  ],
 
                   const SizedBox(height: 24),
                   Text(

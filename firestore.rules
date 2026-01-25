@@ -1,0 +1,34 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Règles pour la collection 'converts'
+    match /converts/{convertId} {
+      // Permettre la lecture si l'utilisateur est authentifié
+      allow read: if request.auth != null;
+      
+      // Permettre la création si l'utilisateur est authentifié et que les données sont valides
+      allow create: if request.auth != null 
+                    && request.resource.data.keys().hasAll(['firstName', 'lastName', 'phone', 'location', 'status', 'responsibleName', 'recordedBy', 'recordedAt'])
+                    && request.resource.data.firstName is string
+                    && request.resource.data.lastName is string
+                    && request.resource.data.phone is string
+                    && request.resource.data.location is string
+                    && request.resource.data.status is string
+                    && request.resource.data.responsibleName is string
+                    && request.resource.data.recordedBy is string
+                    && request.resource.data.recordedAt is timestamp;
+      
+      // Permettre la mise à jour si l'utilisateur est authentifié
+      allow update: if request.auth != null;
+      
+      // Permettre la suppression si l'utilisateur est authentifié
+      allow delete: if request.auth != null;
+    }
+    
+    // Règles pour la collection 'reminders'
+    match /reminders/{reminderId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

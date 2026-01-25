@@ -25,6 +25,8 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
   String _status = 'nouveau converti';
   bool _isBaptized = false;
   String? _tribu;
+  String? _genre;
+  bool _isEnfant = false;
 
   @override
   void initState() {
@@ -42,6 +44,8 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
       _status = c.status ?? 'nouveau converti';
       _isBaptized = c.isBaptized ?? false;
       _tribu = c.tribu;
+      _genre = c.genre;
+      _isEnfant = c.isEnfant ?? false;
     }
   }
 
@@ -248,6 +252,32 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                   return null;
                 },
               ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: _genre,
+                items: const [
+                  DropdownMenuItem(value: 'Homme', child: Text('Homme')),
+                  DropdownMenuItem(value: 'Femme', child: Text('Femme')),
+                ],
+                onChanged: (v) => setState(() => _genre = v),
+                decoration: const InputDecoration(labelText: 'Genre'),
+                validator: (v) {
+                  if (v == null || v.isEmpty) return 'Choisir le genre';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              CheckboxListTile(
+                title: const Text('Enfant'),
+                value: _isEnfant,
+                onChanged: (bool? value) {
+                  setState(() {
+                    _isEnfant = value ?? false;
+                  });
+                },
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+              ),
               if (_status == 'integration') ...[
                 const SizedBox(height: 16),
                 CheckboxListTile(
@@ -309,6 +339,8 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                     recordedAt: existing?.recordedAt ?? DateTime.now(),
                     isBaptized: _status == 'integration' ? _isBaptized : null,
                     tribu: _tribu,
+                    genre: _genre,
+                    isEnfant: _isEnfant,
                   );
 
                   if (existing != null && existing.id != null) {

@@ -2,9 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import '../providers/convert_provider.dart';
+import '../services/firestore_service.dart';
+import '../models/visitor_model.dart';
 
-class StatsScreen extends StatelessWidget {
+class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
+
+  @override
+  State<StatsScreen> createState() => _StatsScreenState();
+}
+
+class _StatsScreenState extends State<StatsScreen> {
+  final _firestoreService = FirestoreService();
+  List<VisitorModel> _visitors = [];
+  bool _loadingVisitors = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVisitors();
+  }
+
+  Future<void> _loadVisitors() async {
+    try {
+      final visitors = await _firestoreService.fetchVisitors();
+      setState(() {
+        _visitors = visitors;
+        _loadingVisitors = false;
+      });
+    } catch (e) {
+      setState(() {
+        _loadingVisitors = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +83,18 @@ class StatsScreen extends StatelessWidget {
           }
           final topResponsibles = responsibleCount.entries.toList()
             ..sort((a, b) => b.value.compareTo(a.value));
+
+          // Statistiques des visiteurs par semaine
+          final now = DateTime.now();
+          final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
+          final weekVisitors = _visitors.where((v) {
+            return v.recordedAt.isAfter(startOfWeek.subtract(const Duration(days: 1)));
+          }).toList();
+          
+          final totalHommes = weekVisitors.fold<int>(0, (sum, v) => sum + v.hommes);
+          final totalFemmes = weekVisitors.fold<int>(0, (sum, v) => sum + v.femmes);
+          final totalEnfants = weekVisitors.fold<int>(0, (sum, v) => sum + v.enfants);
+          final totalVisiteurs = totalHommes + totalFemmes + totalEnfants;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
@@ -115,6 +158,113 @@ class StatsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                
+                const SizedBox(height: 24),
+                
+                // Statistiques des visiteurs de la semaine
+                Text(
+                  'Visiteurs de la semaine',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_loadingVisitors)
+                  const Center(child: CircularProgressIndicator())
+                else if (totalVisiteurs == 0)
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'Aucun visiteur cette semaine',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  )
+                else ...[
+                  // Total des visiteurs
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.blue.shade400, Colors.blue.shade600],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.blue.withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.people_alt, color: Colors.white, size: 40),
+                        const SizedBox(height: 8),
+                        Text(
+                          '$totalVisiteurs',
+                          style: const TextStyle(
+                            fontSize: 40,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const Text(
+                          'Total visiteurs',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Détails par catégorie
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildVisitorStatCard(
+                          context,
+                          'Hommes',
+                          totalHommes.toString(),
+                          Icons.man,
+                          Colors.blue,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildVisitorStatCard(
+                          context,
+                          'Femmes',
+                          totalFemmes.toString(),
+                          Icons.woman,
+                          Colors.pink,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _buildVisitorStatCard(
+                    context,
+                    'Enfants',
+                    totalEnfants.toString(),
+                    Icons.child_care,
+                    Colors.orange,
+                    fullWidth: true,
+                  ),
+                ],
                 
                 const SizedBox(height: 24),
                 
@@ -357,6 +507,53 @@ class StatsScreen extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+  
+  Widget _buildVisitorStatCard(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+    Color color, {
+    bool fullWidth = false,
+  }) {
+    return Container(
+      width: fullWidth ? double.infinity : null,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.3), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 32),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey[600],
+            ),
+          ),
+        ],
       ),
     );
   }

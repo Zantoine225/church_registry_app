@@ -12,6 +12,8 @@ class ConvertModel {
   DateTime recordedAt;
   bool? isBaptized;
   String? tribu;
+  String? genre;
+  bool isEnfant;
 
   ConvertModel({
     this.id,
@@ -27,6 +29,8 @@ class ConvertModel {
     DateTime? recordedAt,
     this.isBaptized,
     this.tribu,
+    this.genre,
+    this.isEnfant = false,
   }) : recordedAt = recordedAt ?? DateTime.now();
 
   Map<String, dynamic> toMap() => {
@@ -42,6 +46,8 @@ class ConvertModel {
     'recordedAt': recordedAt.toIso8601String(),
     'isBaptized': isBaptized,
     'tribu': tribu,
+    'genre': genre,
+    'isEnfant': isEnfant,
   };
 
   factory ConvertModel.fromMap(String id, Map<String, dynamic> m) =>
@@ -63,5 +69,7 @@ class ConvertModel {
             : DateTime.now(),
         isBaptized: m['isBaptized'] as bool?,
         tribu: m['tribu'] as String?,
+        genre: m['genre'] as String?,
+        isEnfant: m['isEnfant'] as bool? ?? false,
       );
 }
