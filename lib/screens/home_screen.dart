@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../services/export_service.dart';
@@ -151,15 +152,32 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       floatingActionButton: _index == 0
-          ? FloatingActionButton.extended(
-              onPressed: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddConvertScreen()),
-                );
-                // Le ConvertProvider notifie automatiquement les changements
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Nouveau'),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FloatingActionButton.extended(
+                  onPressed: () => _showVisiteurDialog(context),
+                  heroTag: 'visiteur',
+                  icon: const Icon(Icons.group),
+                  label: const Text('Visiteurs'),
+                  backgroundColor: Colors.blue,
+                ),
+                const SizedBox(height: 12),
+                FloatingActionButton.extended(
+                  onPressed: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AddConvertScreen(),
+                      ),
+                    );
+                    // Le ConvertProvider notifie automatiquement les changements
+                  },
+                  heroTag: 'nouveau',
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nouveau converti'),
+                ),
+              ],
             )
           : null,
     );
@@ -259,18 +277,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         itemBuilder: (_) => const [
                           PopupMenuItem(value: 'all', child: Text('Tous')),
                           PopupMenuItem(
-                            value: 'baptisé',
-                            child: Text('Baptisé'),
+                            value: 'nouveau converti',
+                            child: Text('Nouveau converti'),
                           ),
                           PopupMenuItem(
-                            value: 'nouveau',
-                            child: Text('Nouveau'),
+                            value: 'integration',
+                            child: Text('Intégration'),
                           ),
                           PopupMenuItem(
-                            value: 'en suivi',
-                            child: Text('En suivi'),
+                            value: 'retrograde',
+                            child: Text('Rétrograde'),
                           ),
-                          PopupMenuItem(value: 'natif', child: Text('Natif')),
                         ],
                         child: const Icon(Icons.filter_list),
                       ),
@@ -741,6 +758,156 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             );
           },
+        );
+      },
+    );
+  }
+
+  void _showVisiteurDialog(BuildContext context) {
+    final hommeController = TextEditingController(text: '0');
+    final femmeController = TextEditingController(text: '0');
+    final enfantController = TextEditingController(text: '0');
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Enregistrer des visiteurs'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.man, color: Colors.blue),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      flex: 2,
+                      child: Text('Hommes', style: TextStyle(fontSize: 16)),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: hommeController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Icon(Icons.woman, color: Colors.pink),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      flex: 2,
+                      child: Text('Femmes', style: TextStyle(fontSize: 16)),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: femmeController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Icon(Icons.child_care, color: Colors.orange),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      flex: 2,
+                      child: Text('Enfants', style: TextStyle(fontSize: 16)),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: enfantController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('Annuler'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final hommes = int.tryParse(hommeController.text) ?? 0;
+                final femmes = int.tryParse(femmeController.text) ?? 0;
+                final enfants = int.tryParse(enfantController.text) ?? 0;
+                final total = hommes + femmes + enfants;
+
+                if (total == 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Veuillez saisir au moins un visiteur'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                  return;
+                }
+
+                // Construire le message de confirmation
+                final List<String> details = [];
+                if (hommes > 0) details.add('$hommes homme(s)');
+                if (femmes > 0) details.add('$femmes femme(s)');
+                if (enfants > 0) details.add('$enfants enfant(s)');
+
+                Navigator.pop(context);
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Total: $total visiteur(s) - ${details.join(', ')}',
+                    ),
+                    duration: const Duration(seconds: 3),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              },
+              child: const Text('Enregistrer'),
+            ),
+          ],
         );
       },
     );
