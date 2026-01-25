@@ -7,12 +7,13 @@ class ConvertProvider extends ChangeNotifier {
   List<ConvertModel> _converts = [];
   bool _isLoading = false;
   String? _error;
-  
+
   // Filtres
   String? _statusFilter;
   DateTime? _startDate;
   DateTime? _endDate;
   String _searchQuery = '';
+  String? _tribuFilter;
 
   List<ConvertModel> get converts => _filteredConverts();
   bool get isLoading => _isLoading;
@@ -21,6 +22,7 @@ class ConvertProvider extends ChangeNotifier {
   DateTime? get startDate => _startDate;
   DateTime? get endDate => _endDate;
   String get searchQuery => _searchQuery;
+  String? get tribuFilter => _tribuFilter;
 
   ConvertProvider() {
     _loadConverts();
@@ -55,13 +57,37 @@ class ConvertProvider extends ChangeNotifier {
       filtered = filtered.where((c) => c.status == _statusFilter).toList();
     }
 
+    // Filtre par tribu
+    if (_tribuFilter != null && _tribuFilter!.isNotEmpty) {
+      filtered = filtered.where((c) => c.tribu == _tribuFilter).toList();
+    }
+
     // Filtre par date
     if (_startDate != null) {
-      filtered = filtered.where((c) => c.recordedAt.isAfter(_startDate!) || c.recordedAt.isAtSameMomentAs(_startDate!)).toList();
+      filtered = filtered
+          .where(
+            (c) =>
+                c.recordedAt.isAfter(_startDate!) ||
+                c.recordedAt.isAtSameMomentAs(_startDate!),
+          )
+          .toList();
     }
     if (_endDate != null) {
-      final endOfDay = DateTime(_endDate!.year, _endDate!.month, _endDate!.day, 23, 59, 59);
-      filtered = filtered.where((c) => c.recordedAt.isBefore(endOfDay) || c.recordedAt.isAtSameMomentAs(endOfDay)).toList();
+      final endOfDay = DateTime(
+        _endDate!.year,
+        _endDate!.month,
+        _endDate!.day,
+        23,
+        59,
+        59,
+      );
+      filtered = filtered
+          .where(
+            (c) =>
+                c.recordedAt.isBefore(endOfDay) ||
+                c.recordedAt.isAtSameMomentAs(endOfDay),
+          )
+          .toList();
     }
 
     // Filtre par recherche
@@ -85,7 +111,7 @@ class ConvertProvider extends ChangeNotifier {
       notifyListeners();
 
       await _firestoreService.addConvert(convert);
-      
+
       _isLoading = false;
       _error = null;
       notifyListeners();
@@ -104,7 +130,7 @@ class ConvertProvider extends ChangeNotifier {
       notifyListeners();
 
       await _firestoreService.updateConvert(convert);
-      
+
       _isLoading = false;
       _error = null;
       notifyListeners();
@@ -123,7 +149,7 @@ class ConvertProvider extends ChangeNotifier {
       notifyListeners();
 
       await _firestoreService.deleteConvert(id);
-      
+
       _isLoading = false;
       _error = null;
       notifyListeners();
@@ -141,6 +167,11 @@ class ConvertProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setTribuFilter(String? tribu) {
+    _tribuFilter = tribu;
+    notifyListeners();
+  }
+
   void setDateRange(DateTime? start, DateTime? end) {
     _startDate = start;
     _endDate = end;
@@ -154,6 +185,7 @@ class ConvertProvider extends ChangeNotifier {
 
   void clearFilters() {
     _statusFilter = null;
+    _tribuFilter = null;
     _startDate = null;
     _endDate = null;
     _searchQuery = '';
@@ -162,20 +194,28 @@ class ConvertProvider extends ChangeNotifier {
 
   // Obtenir les statistiques
   int get totalConverts => _converts.length;
-  
-  int get baptisedCount => _converts.where((c) => c.status.toLowerCase().contains('bapt')).length;
-  
-  int get nouveauCount => _converts.where((c) => c.status.toLowerCase().contains('nouveau')).length;
-  
-  int get enSuiviCount => _converts.where((c) => c.status.toLowerCase().contains('suivi')).length;
-  
-  int get natifCount => _converts.where((c) => c.status.toLowerCase().contains('natif')).length;
+
+  int get baptisedCount =>
+      _converts.where((c) => c.status.toLowerCase().contains('bapt')).length;
+
+  int get nouveauCount =>
+      _converts.where((c) => c.status.toLowerCase().contains('nouveau')).length;
+
+  int get enSuiviCount =>
+      _converts.where((c) => c.status.toLowerCase().contains('suivi')).length;
+
+  int get natifCount =>
+      _converts.where((c) => c.status.toLowerCase().contains('natif')).length;
 
   // Obtenir les convertis de cette semaine
   int get thisWeekCount {
     final now = DateTime.now();
     final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-    final startOfWeekDate = DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
+    final startOfWeekDate = DateTime(
+      startOfWeek.year,
+      startOfWeek.month,
+      startOfWeek.day,
+    );
     return _converts.where((c) => c.recordedAt.isAfter(startOfWeekDate)).length;
   }
 

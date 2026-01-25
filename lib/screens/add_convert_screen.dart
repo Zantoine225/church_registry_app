@@ -21,8 +21,10 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
   final _location = TextEditingController();
   final _provenance = TextEditingController();
   final _responsible = TextEditingController();
-  DateTime? _dob;
-  String _status = 'nouveau';
+  DateTime? _membershipDate;
+  String _status = 'nouveau converti';
+  bool _isBaptized = false;
+  String? _tribu;
 
   @override
   void initState() {
@@ -36,60 +38,74 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
       _location.text = c.location ?? '';
       _provenance.text = c.provenance ?? '';
       _responsible.text = c.responsibleName ?? '';
-      _dob = c.dob;
-      _status = c.status ?? 'nouveau';
+      _membershipDate = c.membershipDate;
+      _status = c.status ?? 'nouveau converti';
+      _isBaptized = c.isBaptized ?? false;
+      _tribu = c.tribu;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final convertProvider = Provider.of<ConvertProvider>(context, listen: false);
+    final convertProvider = Provider.of<ConvertProvider>(
+      context,
+      listen: false,
+    );
     final auth = Provider.of<AuthService>(context, listen: false);
-    final recordedBy = auth.currentUser?.email ?? auth.currentUser?.uid ?? 'inconnu';
+    final recordedBy =
+        auth.currentUser?.email ?? auth.currentUser?.uid ?? 'inconnu';
     final isEditing = widget.convert != null;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Modifier le converti' : 'Ajouter un nouveau converti'),
-        actions: isEditing ? [
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Confirmer la suppression'),
-                  content: const Text('Voulez-vous vraiment supprimer ce converti ?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Annuler'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      style: TextButton.styleFrom(foregroundColor: Colors.red),
-                      child: const Text('Supprimer'),
-                    ),
-                  ],
+        title: Text(
+          isEditing ? 'Modifier le converti' : 'Ajouter un nouveau converti',
+        ),
+        actions: isEditing
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: const Text('Confirmer la suppression'),
+                        content: const Text(
+                          'Voulez-vous vraiment supprimer ce converti ?',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('Annuler'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.red,
+                            ),
+                            child: const Text('Supprimer'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm == true && widget.convert?.id != null) {
+                      await convertProvider.deleteConvert(widget.convert!.id!);
+                      if (mounted) {
+                        Navigator.of(context).pop(); // Fermer le formulaire
+                        Navigator.of(context).pop(); // Retourner à la liste
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Converti supprimé avec succès'),
+                            duration: Duration(seconds: 2),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
+                  },
                 ),
-              );
-              if (confirm == true && widget.convert?.id != null) {
-                await convertProvider.deleteConvert(widget.convert!.id!);
-                if (mounted) {
-                  Navigator.of(context).pop(); // Fermer le formulaire
-                  Navigator.of(context).pop(); // Retourner à la liste
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Converti supprimé avec succès'),
-                      duration: Duration(seconds: 2),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              }
-            },
-          ),
-        ] : null,
+              ]
+            : null,
       ),
       body: Padding(
         padding: const EdgeInsets.all(12.0),
@@ -103,7 +119,8 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                 textInputAction: TextInputAction.next,
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Le nom est requis';
-                  if (v.trim().length < 2) return 'Le nom doit contenir au moins 2 caractères';
+                  if (v.trim().length < 2)
+                    return 'Le nom doit contenir au moins 2 caractères';
                   return null;
                 },
               ),
@@ -113,8 +130,10 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                 decoration: const InputDecoration(labelText: 'Prénom'),
                 textInputAction: TextInputAction.next,
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Le prénom est requis';
-                  if (v.trim().length < 2) return 'Le prénom doit contenir au moins 2 caractères';
+                  if (v == null || v.trim().isEmpty)
+                    return 'Le prénom est requis';
+                  if (v.trim().length < 2)
+                    return 'Le prénom doit contenir au moins 2 caractères';
                   return null;
                 },
               ),
@@ -123,77 +142,140 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                 onTap: () async {
                   final d = await showDatePicker(
                     context: context,
-                    initialDate: _dob ?? DateTime(2000),
+                    initialDate: _membershipDate ?? DateTime.now(),
                     firstDate: DateTime(1900),
                     lastDate: DateTime.now(),
                   );
-                  if (d != null) setState(() => _dob = d);
+                  if (d != null) setState(() => _membershipDate = d);
                 },
                 child: InputDecorator(
                   decoration: const InputDecoration(
-                    labelText: 'Date de naissance',
+                    labelText: 'Date d\'adhésion',
                     prefixIcon: Icon(Icons.calendar_today),
                     suffixIcon: Icon(Icons.arrow_drop_down),
                   ),
                   child: Text(
-                    _dob == null 
-                      ? 'Sélectionnez une date' 
-                      : DateFormatter.formatDate(_dob!),
+                    _membershipDate == null
+                        ? 'Sélectionnez une date'
+                        : DateFormatter.formatDate(_membershipDate!),
                     style: TextStyle(
-                      color: _dob == null ? Colors.grey[600] : Colors.black87,
+                      color: _membershipDate == null
+                          ? Colors.grey[600]
+                          : Colors.black87,
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              Row(children: [
-                Expanded(
+              Row(
+                children: [
+                  Expanded(
                     child: TextFormField(
-                  controller: _phone,
-                  decoration: const InputDecoration(labelText: 'Téléphone'),
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Le téléphone est requis';
-                    final cleanPhone = v.trim().replaceAll(RegExp(r'[\s\-()]'), '');
-                    if (cleanPhone.length != 10 || !RegExp(r'^[0-9]{10}$').hasMatch(cleanPhone)) {
-                      return 'Le numéro doit contenir exactement 10 chiffres';
-                    }
-                    return null;
-                  },
-                )),
-                const SizedBox(width: 12),
-                Expanded(
+                      controller: _phone,
+                      decoration: const InputDecoration(labelText: 'Téléphone'),
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty)
+                          return 'Le téléphone est requis';
+                        final cleanPhone = v.trim().replaceAll(
+                          RegExp(r'[\s\-()]'),
+                          '',
+                        );
+                        if (cleanPhone.length != 10 ||
+                            !RegExp(r'^[0-9]{10}$').hasMatch(cleanPhone)) {
+                          return 'Le numéro doit contenir exactement 10 chiffres';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
                     child: TextFormField(
-                  controller: _location,
-                  decoration: const InputDecoration(labelText: 'Lieu de résidence'),
-                  textInputAction: TextInputAction.next,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Le lieu de résidence est requis';
-                    return null;
-                  },
-                )),
-              ]),
+                      controller: _location,
+                      decoration: const InputDecoration(
+                        labelText: 'Lieu de résidence',
+                      ),
+                      textInputAction: TextInputAction.next,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty)
+                          return 'Le lieu de résidence est requis';
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 value: _status,
                 items: const [
-                DropdownMenuItem(value: 'baptisé', child: Text('Baptisé')),
-                DropdownMenuItem(value: 'nouveau', child: Text('Nouveau')),
-                DropdownMenuItem(value: 'en suivi', child: Text('En suivi')),
-                DropdownMenuItem(value: 'natif', child: Text('Natif')),
-              ], onChanged: (v) => setState(() => _status = v ?? 'nouveau'), decoration: const InputDecoration(labelText: 'Statut'), validator: (v) {
+                  DropdownMenuItem(
+                    value: 'nouveau converti',
+                    child: Text('Nouveau converti'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'integration',
+                    child: Text('Intégration'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'retrograde',
+                    child: Text('Rétrograde'),
+                  ),
+                ],
+                onChanged: (v) =>
+                    setState(() => _status = v ?? 'nouveau converti'),
+                decoration: const InputDecoration(labelText: 'Statut'),
+                validator: (v) {
                   if (v == null || v.isEmpty) return 'Choisir un statut';
                   return null;
-                }),
+                },
+              ),
               const SizedBox(height: 16),
-              TextFormField(controller: _provenance, decoration: const InputDecoration(labelText: 'Provenance')),
+              DropdownButtonFormField<String>(
+                value: _tribu,
+                items: const [
+                  DropdownMenuItem(value: 'Nephtani', child: Text('Nephtani')),
+                  DropdownMenuItem(value: 'Benjamin', child: Text('Benjamin')),
+                  DropdownMenuItem(value: 'Dan', child: Text('Dan')),
+                  DropdownMenuItem(value: 'Levi', child: Text('Levi')),
+                ],
+                onChanged: (v) => setState(() => _tribu = v),
+                decoration: const InputDecoration(labelText: 'Tribu'),
+                validator: (v) {
+                  if (v == null || v.isEmpty) return 'Choisir une tribu';
+                  return null;
+                },
+              ),
+              if (_status == 'integration') ...[
+                const SizedBox(height: 16),
+                CheckboxListTile(
+                  title: const Text('Baptisé(e)'),
+                  value: _isBaptized,
+                  onChanged: (bool? value) {
+                    setState(() {
+                      _isBaptized = value ?? false;
+                    });
+                  },
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ],
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _provenance,
+                decoration: const InputDecoration(labelText: 'Provenance'),
+              ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _responsible,
-                decoration: const InputDecoration(labelText: 'Nom du responsable'),
+                decoration: const InputDecoration(
+                  labelText: 'Nom du responsable',
+                ),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Le nom du responsable est requis';
+                  if (v == null || v.trim().isEmpty)
+                    return 'Le nom du responsable est requis';
                   return null;
                 },
               ),
@@ -201,8 +283,15 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
               ElevatedButton(
                 onPressed: () async {
                   if (!_formKey.currentState!.validate()) return;
-                  if (_dob != null && _dob!.isAfter(DateTime.now())) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La date de naissance ne peut pas être dans le futur')));
+                  if (_membershipDate != null &&
+                      _membershipDate!.isAfter(DateTime.now())) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'La date d\'adhésion ne peut pas être dans le futur',
+                        ),
+                      ),
+                    );
                     return;
                   }
                   final existing = widget.convert;
@@ -210,7 +299,7 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                     id: existing?.id,
                     firstName: _first.text.trim(),
                     lastName: _last.text.trim(),
-                    dob: _dob,
+                    membershipDate: _membershipDate,
                     location: _location.text.trim(),
                     phone: _phone.text.trim(),
                     status: _status,
@@ -218,6 +307,8 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                     responsibleName: _responsible.text.trim(),
                     recordedBy: existing?.recordedBy ?? recordedBy,
                     recordedAt: existing?.recordedAt ?? DateTime.now(),
+                    isBaptized: _status == 'integration' ? _isBaptized : null,
+                    tribu: _tribu,
                   );
 
                   if (existing != null && existing.id != null) {
@@ -246,8 +337,10 @@ class _AddConvertScreenState extends State<AddConvertScreen> {
                     }
                   }
                 },
-                child: Text(widget.convert != null ? 'Mettre à jour' : 'Enregistrer'),
-              )
+                child: Text(
+                  widget.convert != null ? 'Mettre à jour' : 'Enregistrer',
+                ),
+              ),
             ],
           ),
         ),

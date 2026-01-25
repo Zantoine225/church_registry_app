@@ -25,7 +25,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthService>(context, listen: false);
-    final convertProvider = Provider.of<ConvertProvider>(context, listen: false);
+    final convertProvider = Provider.of<ConvertProvider>(
+      context,
+      listen: false,
+    );
     final user = auth.currentUser;
 
     final pages = [
@@ -36,19 +39,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [
-          CircleAvatar(backgroundColor: Colors.teal.shade700, child: Text((user?.displayName ?? 'U').toString().substring(0,1).toUpperCase())),
-          const SizedBox(width: 12),
-          Expanded(child: Text(user?.displayName ?? user?.email ?? 'Utilisateur')),
-        ]),
+        title: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: Colors.teal.shade700,
+              child: Text(
+                (user?.displayName ?? 'U')
+                    .toString()
+                    .substring(0, 1)
+                    .toUpperCase(),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(user?.displayName ?? user?.email ?? 'Utilisateur'),
+            ),
+          ],
+        ),
         actions: [
           Stack(
             children: [
               IconButton(
                 onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RemindersScreen()),
-                  ).then((_) => setState(() {}));
+                  Navigator.of(context)
+                      .push(
+                        MaterialPageRoute(
+                          builder: (_) => const RemindersScreen(),
+                        ),
+                      )
+                      .then((_) => setState(() {}));
                 },
                 icon: const Icon(Icons.notifications),
               ),
@@ -57,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (context, snapshot) {
                   final count = snapshot.data ?? 0;
                   if (count == 0) return const SizedBox.shrink();
-                  
+
                   return Positioned(
                     right: 8,
                     top: 8,
@@ -86,30 +105,56 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          PopupMenuButton<String>(onSelected: (v) async {
-            final provider = Provider.of<ConvertProvider>(context, listen: false);
-            final list = provider.allConverts
-                .where((c) => provider.statusFilter == null || c.status == provider.statusFilter)
-                .toList();
-            if (v == 'pdf') {
-              await ExportService.exportPdf(list);
-            } else {
-              await ExportService.exportCsv(list);
-            }
-          }, itemBuilder: (_) => const [PopupMenuItem(value: 'pdf', child: Text('Exporter PDF')), PopupMenuItem(value: 'csv', child: Text('Exporter CSV'))])
+          PopupMenuButton<String>(
+            onSelected: (v) async {
+              final provider = Provider.of<ConvertProvider>(
+                context,
+                listen: false,
+              );
+              final list = provider.allConverts
+                  .where(
+                    (c) =>
+                        provider.statusFilter == null ||
+                        c.status == provider.statusFilter,
+                  )
+                  .toList();
+              if (v == 'pdf') {
+                await ExportService.exportPdf(list);
+              } else {
+                await ExportService.exportCsv(list);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'pdf', child: Text('Exporter PDF')),
+              PopupMenuItem(value: 'csv', child: Text('Exporter CSV')),
+            ],
+          ),
         ],
       ),
       body: pages[_index],
-      bottomNavigationBar: NavigationBar(selectedIndex: _index, onDestinationSelected: (i) => setState(() => _index = i), destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Accueil'),
-        NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: 'Statistiques'),
-        NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Paramètres'),
-      ]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            label: 'Accueil',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart_outlined),
+            label: 'Statistiques',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            label: 'Paramètres',
+          ),
+        ],
+      ),
       floatingActionButton: _index == 0
           ? FloatingActionButton.extended(
               onPressed: () async {
                 await Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddConvertScreen())
+                  MaterialPageRoute(builder: (_) => const AddConvertScreen()),
                 );
                 // Le ConvertProvider notifie automatiquement les changements
               },
@@ -124,16 +169,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return Consumer<ConvertProvider>(
       builder: (context, provider, child) {
         final filtered = provider.converts;
-        
+
         // Grouper les convertis par semaine
         final Map<String, List<ConvertModel>> groupedByWeek = {};
         final now = DateTime.now();
-        
+
         for (var c in filtered) {
           final recordDate = c.recordedAt;
           final diff = now.difference(recordDate).inDays;
           String weekLabel;
-          
+
           if (diff < 7) {
             weekLabel = 'Cette semaine';
           } else if (diff < 14) {
@@ -145,93 +190,170 @@ class _HomeScreenState extends State<HomeScreen> {
           } else if (diff < 60) {
             weekLabel = 'Ce mois-ci';
           } else {
-            final months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+            final months = [
+              'Jan',
+              'Fév',
+              'Mar',
+              'Avr',
+              'Mai',
+              'Juin',
+              'Juil',
+              'Août',
+              'Sep',
+              'Oct',
+              'Nov',
+              'Déc',
+            ];
             weekLabel = '${months[recordDate.month - 1]} ${recordDate.year}';
           }
-          
+
           if (!groupedByWeek.containsKey(weekLabel)) {
             groupedByWeek[weekLabel] = [];
           }
           groupedByWeek[weekLabel]!.add(c);
         }
-        
+
         // Créer une liste plate avec en-têtes
         final List<dynamic> items = [];
         groupedByWeek.forEach((week, converts) {
           items.add(week); // En-tête de section
           items.addAll(converts); // Convertis de cette section
         });
-        
+
         return Column(
           children: [
             Padding(
               padding: const EdgeInsets.all(12.0),
               child: Column(
                 children: [
-                  Row(children: [
-                    Expanded(
+                  Row(
+                    children: [
+                      Expanded(
                         child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(12)),
-                      child: Row(children: [
-                        const Icon(Icons.search, color: Colors.grey), 
-                        const SizedBox(width: 8), 
-                        Expanded(
-                          child: TextField(
-                            decoration: const InputDecoration(border: InputBorder.none, hintText: 'Recherche'), 
-                            onChanged: (v) => provider.setSearchQuery(v),
-                          )
-                        )
-                      ]),
-                    )),
-                    const SizedBox(width: 8),
-                    PopupMenuButton<String>(
-                      onSelected: (v) => provider.setStatusFilter(v == 'all' ? null : v), 
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'all', child: Text('Tous')),
-                        PopupMenuItem(value: 'baptisé', child: Text('Baptisé')),
-                        PopupMenuItem(value: 'nouveau', child: Text('Nouveau')),
-                        PopupMenuItem(value: 'en suivi', child: Text('En suivi')),
-                        PopupMenuItem(value: 'natif', child: Text('Natif')),
-                      ], 
-                      child: const Icon(Icons.filter_list)
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: Icon(
-                        Icons.date_range,
-                        color: (provider.startDate != null || provider.endDate != null) ? Colors.teal : null,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.search, color: Colors.grey),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  decoration: const InputDecoration(
+                                    border: InputBorder.none,
+                                    hintText: 'Recherche',
+                                  ),
+                                  onChanged: (v) => provider.setSearchQuery(v),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      onPressed: () => _showDateFilterDialog(provider),
-                    ),
-                  ]),
+                      const SizedBox(width: 8),
+                      PopupMenuButton<String>(
+                        onSelected: (v) =>
+                            provider.setStatusFilter(v == 'all' ? null : v),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'all', child: Text('Tous')),
+                          PopupMenuItem(
+                            value: 'baptisé',
+                            child: Text('Baptisé'),
+                          ),
+                          PopupMenuItem(
+                            value: 'nouveau',
+                            child: Text('Nouveau'),
+                          ),
+                          PopupMenuItem(
+                            value: 'en suivi',
+                            child: Text('En suivi'),
+                          ),
+                          PopupMenuItem(value: 'natif', child: Text('Natif')),
+                        ],
+                        child: const Icon(Icons.filter_list),
+                      ),
+                      const SizedBox(width: 8),
+                      PopupMenuButton<String>(
+                        onSelected: (v) =>
+                            provider.setTribuFilter(v == 'all' ? null : v),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'all',
+                            child: Text('Toutes les tribus'),
+                          ),
+                          PopupMenuItem(
+                            value: 'Nephtani',
+                            child: Text('Nephtani'),
+                          ),
+                          PopupMenuItem(
+                            value: 'Benjamin',
+                            child: Text('Benjamin'),
+                          ),
+                          PopupMenuItem(value: 'Dan', child: Text('Dan')),
+                          PopupMenuItem(value: 'Levi', child: Text('Levi')),
+                        ],
+                        child: Icon(
+                          Icons.groups_outlined,
+                          color: provider.tribuFilter != null
+                              ? Colors.teal
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: Icon(
+                          Icons.date_range,
+                          color:
+                              (provider.startDate != null ||
+                                  provider.endDate != null)
+                              ? Colors.teal
+                              : null,
+                        ),
+                        onPressed: () => _showDateFilterDialog(provider),
+                      ),
+                    ],
+                  ),
                   if (provider.startDate != null || provider.endDate != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.teal.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.calendar_today, size: 16, color: Colors.teal[700]),
+                            Icon(
+                              Icons.calendar_today,
+                              size: 16,
+                              color: Colors.teal[700],
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                provider.startDate != null && provider.endDate != null
-                                  ? 'Du ${DateFormatter.formatDate(provider.startDate!)} au ${DateFormatter.formatDate(provider.endDate!)}'
-                                  : provider.startDate != null
+                                provider.startDate != null &&
+                                        provider.endDate != null
+                                    ? 'Du ${DateFormatter.formatDate(provider.startDate!)} au ${DateFormatter.formatDate(provider.endDate!)}'
+                                    : provider.startDate != null
                                     ? 'À partir du ${DateFormatter.formatDate(provider.startDate!)}'
                                     : 'Jusqu\'au ${DateFormatter.formatDate(provider.endDate!)}',
-                                style: TextStyle(color: Colors.teal[700], fontSize: 13),
+                                style: TextStyle(
+                                  color: Colors.teal[700],
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
                             IconButton(
                               icon: const Icon(Icons.close, size: 18),
                               color: Colors.teal[700],
-                              onPressed: () => provider.setDateRange(null, null),
+                              onPressed: () =>
+                                  provider.setDateRange(null, null),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
                             ),
@@ -244,17 +366,24 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             Expanded(
               child: provider.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : filtered.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : filtered.isEmpty
                   ? Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.search_off, size: 64, color: Colors.grey[400]),
+                          Icon(
+                            Icons.search_off,
+                            size: 64,
+                            color: Colors.grey[400],
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             'Aucun converti trouvé',
-                            style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: Colors.grey[600],
+                            ),
                           ),
                         ],
                       ),
@@ -264,11 +393,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(bottom: 80),
                       itemBuilder: (context, i) {
                         final item = items[i];
-                        
+
                         // Si c'est un en-tête de section
                         if (item is String) {
                           return Padding(
-                            padding: const EdgeInsets.only(top: 16, bottom: 12, left: 20, right: 8),
+                            padding: const EdgeInsets.only(
+                              top: 16,
+                              bottom: 12,
+                              left: 20,
+                              right: 8,
+                            ),
                             child: Row(
                               children: [
                                 Container(
@@ -299,10 +433,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           );
                         }
-                        
+
                         // Si c'est un converti
                         final c = item as ConvertModel;
-                        
+
                         // Déterminer la couleur selon le statut
                         Color statusColor = Colors.grey;
                         IconData statusIcon = Icons.person;
@@ -322,7 +456,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           statusColor = Colors.purple;
                           statusIcon = Icons.home;
                         }
-                        
+
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Card(
@@ -330,12 +464,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             margin: const EdgeInsets.symmetric(horizontal: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
-                              side: BorderSide(color: statusColor.withOpacity(0.2), width: 1),
+                              side: BorderSide(
+                                color: statusColor.withOpacity(0.2),
+                                width: 1,
+                              ),
                             ),
                             child: InkWell(
                               onTap: () async {
                                 await Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => ConvertDetailScreen(convert: c))
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ConvertDetailScreen(convert: c),
+                                  ),
                                 );
                                 // Le ConvertProvider notifie automatiquement les changements
                               },
@@ -351,7 +491,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         gradient: LinearGradient(
-                                          colors: [statusColor, statusColor.withOpacity(0.7)],
+                                          colors: [
+                                            statusColor,
+                                            statusColor.withOpacity(0.7),
+                                          ],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         ),
@@ -365,7 +508,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                       child: Center(
                                         child: Text(
-                                          c.firstName.isNotEmpty ? c.firstName[0].toUpperCase() : 'N',
+                                          c.firstName.isNotEmpty
+                                              ? c.firstName[0].toUpperCase()
+                                              : 'N',
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 24,
@@ -378,7 +523,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                     // Informations principales
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             '${c.firstName} ${c.lastName}',
@@ -390,7 +536,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                           const SizedBox(height: 6),
                                           Row(
                                             children: [
-                                              Icon(Icons.location_on, size: 14, color: Colors.grey[600]),
+                                              Icon(
+                                                Icons.location_on,
+                                                size: 14,
+                                                color: Colors.grey[600],
+                                              ),
                                               const SizedBox(width: 4),
                                               Expanded(
                                                 child: Text(
@@ -399,7 +549,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     color: Colors.grey[600],
                                                     fontSize: 13,
                                                   ),
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                 ),
                                               ),
                                             ],
@@ -407,7 +558,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                           const SizedBox(height: 4),
                                           Row(
                                             children: [
-                                              Icon(Icons.phone, size: 14, color: Colors.grey[600]),
+                                              Icon(
+                                                Icons.phone,
+                                                size: 14,
+                                                color: Colors.grey[600],
+                                              ),
                                               const SizedBox(width: 4),
                                               Text(
                                                 c.phone,
@@ -421,10 +576,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                           const SizedBox(height: 8),
                                           Row(
                                             children: [
-                                              Icon(Icons.calendar_today, size: 12, color: Colors.grey[500]),
+                                              Icon(
+                                                Icons.calendar_today,
+                                                size: 12,
+                                                color: Colors.grey[500],
+                                              ),
                                               const SizedBox(width: 4),
                                               Text(
-                                                  DateFormatter.formatDate(c.recordedAt),
+                                                DateFormatter.formatDate(
+                                                  c.recordedAt,
+                                                ),
                                                 style: TextStyle(
                                                   color: Colors.grey[500],
                                                   fontSize: 12,
@@ -457,8 +618,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                             vertical: 4,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: statusColor.withOpacity(0.15),
-                                            borderRadius: BorderRadius.circular(12),
+                                            color: statusColor.withOpacity(
+                                              0.15,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                           child: Text(
                                             c.status,
@@ -492,7 +657,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context) {
         DateTime? tempStartDate = provider.startDate;
         DateTime? tempEndDate = provider.endDate;
-        
+
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
@@ -502,17 +667,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   ListTile(
                     title: Text(
-                      tempStartDate == null 
-                        ? 'Date de début' 
-                        : 'Début: ${DateFormatter.formatDate(tempStartDate!)}'
+                      tempStartDate == null
+                          ? 'Date de début'
+                          : 'Début: ${DateFormatter.formatDate(tempStartDate!)}',
                     ),
                     leading: const Icon(Icons.calendar_today),
-                    trailing: tempStartDate != null 
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () => setDialogState(() => tempStartDate = null),
-                        )
-                      : null,
+                    trailing: tempStartDate != null
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () =>
+                                setDialogState(() => tempStartDate = null),
+                          )
+                        : null,
                     onTap: () async {
                       final date = await showDatePicker(
                         context: context,
@@ -527,17 +693,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   ListTile(
                     title: Text(
-                      tempEndDate == null 
-                        ? 'Date de fin' 
-                        : 'Fin: ${DateFormatter.formatDate(tempEndDate!)}'
+                      tempEndDate == null
+                          ? 'Date de fin'
+                          : 'Fin: ${DateFormatter.formatDate(tempEndDate!)}',
                     ),
                     leading: const Icon(Icons.calendar_today),
-                    trailing: tempEndDate != null 
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () => setDialogState(() => tempEndDate = null),
-                        )
-                      : null,
+                    trailing: tempEndDate != null
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () =>
+                                setDialogState(() => tempEndDate = null),
+                          )
+                        : null,
                     onTap: () async {
                       final date = await showDatePicker(
                         context: context,

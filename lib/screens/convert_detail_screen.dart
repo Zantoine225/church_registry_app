@@ -16,8 +16,11 @@ class ConvertDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final convertProvider = Provider.of<ConvertProvider>(context, listen: false);
-    
+    final convertProvider = Provider.of<ConvertProvider>(
+      context,
+      listen: false,
+    );
+
     // Déterminer la couleur selon le statut
     Color statusColor = Colors.grey;
     IconData statusIcon = Icons.person;
@@ -37,7 +40,7 @@ class ConvertDetailScreen extends StatelessWidget {
       statusColor = Colors.purple;
       statusIcon = Icons.home;
     }
-    
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Détails du converti'),
@@ -46,7 +49,9 @@ class ConvertDetailScreen extends StatelessWidget {
             icon: const Icon(Icons.edit_outlined),
             onPressed: () async {
               await Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => AddConvertScreen(convert: convert))
+                MaterialPageRoute(
+                  builder: (_) => AddConvertScreen(convert: convert),
+                ),
               );
               // Toujours retourner pour voir la liste mise à jour
               if (context.mounted) {
@@ -65,7 +70,10 @@ class ConvertDetailScreen extends StatelessWidget {
               width: double.infinity,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [statusColor.withOpacity(0.15), statusColor.withOpacity(0.05)],
+                  colors: [
+                    statusColor.withOpacity(0.15),
+                    statusColor.withOpacity(0.05),
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -93,9 +101,9 @@ class ConvertDetailScreen extends StatelessWidget {
                     ),
                     child: Center(
                       child: Text(
-                        convert.firstName.isNotEmpty 
-                          ? convert.firstName[0].toUpperCase() 
-                          : 'N',
+                        convert.firstName.isNotEmpty
+                            ? convert.firstName[0].toUpperCase()
+                            : 'N',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 48,
@@ -114,7 +122,10 @@ class ConvertDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(20),
@@ -138,7 +149,7 @@ class ConvertDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             // Informations détaillées
             Padding(
               padding: const EdgeInsets.all(20.0),
@@ -153,11 +164,11 @@ class ConvertDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   _buildInfoCard(
-                    icon: Icons.cake_outlined,
-                    title: 'Date de naissance',
-                    value: convert.dob != null 
-                      ? DateFormatter.formatDate(convert.dob!)
-                      : 'Non renseignée',
+                    icon: Icons.event_available_outlined,
+                    title: 'Date d\'adhésion',
+                    value: convert.membershipDate != null
+                        ? DateFormatter.formatDate(convert.membershipDate!)
+                        : 'Non renseignée',
                     color: Colors.pink,
                   ),
                   const SizedBox(height: 12),
@@ -188,7 +199,16 @@ class ConvertDetailScreen extends StatelessWidget {
                     value: convert.responsibleName,
                     color: Colors.teal,
                   ),
-                  
+                  if (convert.tribu != null) ...[
+                    const SizedBox(height: 12),
+                    _buildInfoCard(
+                      icon: Icons.groups_outlined,
+                      title: 'Tribu',
+                      value: convert.tribu!,
+                      color: Colors.deepPurple,
+                    ),
+                  ],
+
                   const SizedBox(height: 24),
                   Text(
                     'Informations d\'enregistrement',
@@ -207,12 +227,16 @@ class ConvertDetailScreen extends StatelessWidget {
                   _buildInfoCard(
                     icon: Icons.calendar_today_outlined,
                     title: 'Date d\'enregistrement',
-                    value: convert.recordedAt.toLocal().toString().split('.').first,
+                    value: convert.recordedAt
+                        .toLocal()
+                        .toString()
+                        .split('.')
+                        .first,
                     color: Colors.purple,
                   ),
-                  
+
                   const SizedBox(height: 32),
-                  
+
                   // Boutons d'action
                   Row(
                     children: [
@@ -220,74 +244,95 @@ class ConvertDetailScreen extends StatelessWidget {
                         child: ElevatedButton.icon(
                           onPressed: () async {
                             final reminderService = ReminderService();
-                            
+
                             // Vérifier si les notifications sont activées
-                            final notificationsEnabled = await reminderService.areNotificationsEnabled();
-                            
+                            final notificationsEnabled = await reminderService
+                                .areNotificationsEnabled();
+
                             if (!notificationsEnabled && context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Les notifications sont désactivées. Activez-les dans les paramètres.'),
+                                  content: Text(
+                                    'Les notifications sont désactivées. Activez-les dans les paramètres.',
+                                  ),
                                 ),
                               );
                               return;
                             }
-                            
+
                             final picked = await showDatePicker(
                               context: context,
-                              initialDate: DateTime.now().add(const Duration(days: 1)),
+                              initialDate: DateTime.now().add(
+                                const Duration(days: 1),
+                              ),
                               firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                              lastDate: DateTime.now().add(
+                                const Duration(days: 365),
+                              ),
                             );
-                            
+
                             if (picked != null) {
                               // Demander une note optionnelle
                               String note = '';
                               if (context.mounted) {
-                                note = await showDialog<String>(
-                                  context: context,
-                                  builder: (context) {
-                                    final controller = TextEditingController();
-                                    return AlertDialog(
-                                      title: const Text('Note (optionnel)'),
-                                      content: TextField(
-                                        controller: controller,
-                                        decoration: const InputDecoration(
-                                          hintText: 'Ajoutez une note pour ce rappel',
-                                        ),
-                                        maxLines: 3,
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(context, ''),
-                                          child: const Text('Ignorer'),
-                                        ),
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(context, controller.text),
-                                          child: const Text('Ajouter'),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                ) ?? '';
+                                note =
+                                    await showDialog<String>(
+                                      context: context,
+                                      builder: (context) {
+                                        final controller =
+                                            TextEditingController();
+                                        return AlertDialog(
+                                          title: const Text('Note (optionnel)'),
+                                          content: TextField(
+                                            controller: controller,
+                                            decoration: const InputDecoration(
+                                              hintText:
+                                                  'Ajoutez une note pour ce rappel',
+                                            ),
+                                            maxLines: 3,
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(context, ''),
+                                              child: const Text('Ignorer'),
+                                            ),
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(
+                                                context,
+                                                controller.text,
+                                              ),
+                                              child: const Text('Ajouter'),
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    ) ??
+                                    '';
                               }
-                              
+
                               // Sauvegarder le rappel localement
                               final reminder = ReminderModel(
-                                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                                id: DateTime.now().millisecondsSinceEpoch
+                                    .toString(),
                                 convertId: convert.id ?? '',
-                                convertName: '${convert.firstName} ${convert.lastName}',
+                                convertName:
+                                    '${convert.firstName} ${convert.lastName}',
                                 reminderDate: picked,
                                 createdAt: DateTime.now(),
                                 note: note,
                               );
-                              
+
                               await reminderService.addReminder(reminder);
-                              
+
                               // Programmer la notification
                               final plug = FlutterLocalNotificationsPlugin();
-                              const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-                              await plug.initialize(const InitializationSettings(android: android));
+                              const android = AndroidInitializationSettings(
+                                '@mipmap/ic_launcher',
+                              );
+                              await plug.initialize(
+                                const InitializationSettings(android: android),
+                              );
                               const details = NotificationDetails(
                                 android: AndroidNotificationDetails(
                                   'reminder',
@@ -301,11 +346,14 @@ class ConvertDetailScreen extends StatelessWidget {
                                 'Rappel pour ${convert.firstName} ${convert.lastName}',
                                 tz.TZDateTime.from(picked, tz.local),
                                 details,
-                                androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+                                androidScheduleMode:
+                                    AndroidScheduleMode.exactAllowWhileIdle,
                               );
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Rappel programmé'))
+                                  const SnackBar(
+                                    content: Text('Rappel programmé'),
+                                  ),
                                 );
                               }
                             }
@@ -328,7 +376,7 @@ class ConvertDetailScreen extends StatelessWidget {
                               builder: (c) => AlertDialog(
                                 title: const Text('Confirmer la suppression'),
                                 content: Text(
-                                  'Voulez-vous vraiment supprimer ${convert.firstName} ${convert.lastName} ?'
+                                  'Voulez-vous vraiment supprimer ${convert.firstName} ${convert.lastName} ?',
                                 ),
                                 actions: [
                                   TextButton(
@@ -370,7 +418,7 @@ class ConvertDetailScreen extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildInfoCard({
     required IconData icon,
     required String title,
