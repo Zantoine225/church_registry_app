@@ -14,6 +14,7 @@ import 'convert_detail_screen.dart';
 import 'stats_screen.dart';
 import 'settings_screen.dart';
 import 'reminders_screen.dart';
+import 'visitors_list_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -60,6 +61,16 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          // Bouton pour accéder à la liste des visiteurs
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const VisitorsListScreen()),
+              );
+            },
+            icon: const Icon(Icons.group),
+            tooltip: 'Liste des visiteurs',
+          ),
           Stack(
             children: [
               IconButton(
